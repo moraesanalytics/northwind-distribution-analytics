@@ -35,10 +35,10 @@ LARGE_ORDER_WEIGHTS = {
 # Chance of a discount
 # -----------------------------
 
-DISCOUNT_CHANCE = 0.18
+DISCOUNT_CHANCE = 0.2
 
-MIN_DISCOUNT = 5
-MAX_DISCOUNT = 20
+MIN_DISCOUNT_PERCENT = 0
+MAX_DISCOUNT_PERCENT = 40
 
 # -----------------------------
 # Warehouses

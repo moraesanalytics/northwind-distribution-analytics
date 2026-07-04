@@ -129,11 +129,11 @@ class SalesItemsGenerator:
 
         return random.randint(1, 5)
     
-    def generate_discount(self, unit_price):
+    def generate_discount(self):
 
         from utils.helpers import random_discount
 
-        return random_discount(unit_price)
+        return random_discount()
     
     def choose_warehouse(self):
 
@@ -176,7 +176,7 @@ class SalesItemsGenerator:
                     sale_date
                 )
 
-                discount = self.generate_discount(unit_price)
+                discount = self.generate_discount()
 
                 self.records.append({
 

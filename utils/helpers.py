@@ -1,8 +1,8 @@
 import random
 from utils.business_rules import (
     DISCOUNT_CHANCE,
-    MIN_DISCOUNT,
-    MAX_DISCOUNT,
+    MIN_DISCOUNT_PERCENT,
+    MAX_DISCOUNT_PERCENT,
     MIN_QUANTITY,
     MAX_QUANTITY,
     WAREHOUSES
@@ -61,17 +61,18 @@ def random_quantity():
     )
 
 
-def random_discount(unit_price):
+def random_discount():
 
     if random.random() > DISCOUNT_CHANCE:
         return 0
 
-    percentage = random.uniform(
-        MIN_DISCOUNT,
-        MAX_DISCOUNT
+    return round(
+        random.uniform(
+            MIN_DISCOUNT_PERCENT,
+            MAX_DISCOUNT_PERCENT
+        ) / 100,
+        2
     )
-
-    return round(unit_price * percentage / 100, 2)
 
 
 def random_warehouse():
