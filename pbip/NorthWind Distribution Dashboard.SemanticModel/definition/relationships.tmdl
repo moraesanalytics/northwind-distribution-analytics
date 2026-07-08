@@ -1,0 +1,47 @@
+relationship ab6a2ebb-da09-497c-b637-299882ecf3f2
+	joinOnDateBehavior: datePartOnly
+	fromColumn: ProductPrices.EndDate
+	toColumn: LocalDateTable_882496b6-5510-4e08-b68b-41b709dc7823.Date
+
+relationship AutoDetected_5650e77e-da29-47ac-8fa9-30bc56f50900
+	fromColumn: SalesHeader.CustomerID
+	toColumn: Customers.CustomerID
+
+relationship AutoDetected_ca904fcd-623f-4432-850c-804b37848a14
+	fromColumn: ProductPrices.ProductID
+	toColumn: Products.ProductID
+
+relationship AutoDetected_0d767334-0722-462e-8548-762987bf1f87
+	fromColumn: SalesItems.ProductID
+	toColumn: Products.ProductID
+
+relationship AutoDetected_b242a46b-7304-4d87-a553-72cbc897331d
+	fromColumn: SalesItems.SaleID
+	toColumn: SalesHeader.SaleID
+
+relationship AutoDetected_919016b0-8856-40e4-956c-21a1cb8cf9d5
+	fromColumn: SalesHeader.SalesRepID
+	toColumn: SalesRep.SalesRepID
+
+relationship AutoDetected_f1bfbe28-f035-432b-a72a-bfe7ca08bf5f
+	fromColumn: SalesItems.WarehouseID
+	toColumn: Warehouses.WarehouseID
+
+relationship 5ada2826-684f-3dd6-d9ee-337dd3e9c0fe
+	fromColumn: Products.Supplier
+	toColumn: Suppliers.Supplier
+
+relationship 309a1f40-a24a-4cbc-bd71-0a84d807c84a
+	joinOnDateBehavior: datePartOnly
+	fromColumn: Calendar.Date
+	toColumn: LocalDateTable_8de3d32d-3d37-428b-bcaf-6e224e4ca202.Date
+
+relationship 9fb60dfb-c517-8528-bb9d-5bb709e78fea
+	fromColumn: SalesHeader.Date
+	toColumn: Calendar.Date
+
+relationship 717a377a-b926-4ef0-a9f9-8bf1fc271514
+	joinOnDateBehavior: datePartOnly
+	fromColumn: ProductPrices.StartDate
+	toColumn: LocalDateTable_06b46cd4-d6c4-417d-ab2c-973cb7a98fdb.Date
+

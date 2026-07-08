@@ -1,0 +1,109 @@
+table Products
+	lineageTag: 76bbf44a-a053-4fe5-9bcb-e88bb07ec0d4
+
+	column ProductID
+		dataType: int64
+		formatString: 0
+		lineageTag: 8499bfef-c240-4c36-86d8-4fa1837cf12f
+		summarizeBy: none
+		sourceColumn: ProductID
+
+		annotation SummarizationSetBy = Automatic
+
+	column SKU
+		dataType: string
+		lineageTag: a46457ae-e3dc-4675-9e0f-68cbccaa1d86
+		summarizeBy: none
+		sourceColumn: SKU
+
+		annotation SummarizationSetBy = Automatic
+
+	column ProductName
+		dataType: string
+		lineageTag: 364c4a27-0342-442e-a087-c07204a3f09c
+		summarizeBy: none
+		sourceColumn: ProductName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Category
+		dataType: string
+		lineageTag: 08565fd3-1bb4-46dc-aa77-25b035e13dc8
+		summarizeBy: none
+		sourceColumn: Category
+
+		annotation SummarizationSetBy = Automatic
+
+	column Brand
+		dataType: string
+		lineageTag: a9ec1117-6ce1-40a1-a324-c325280914c1
+		summarizeBy: none
+		sourceColumn: Brand
+
+		annotation SummarizationSetBy = Automatic
+
+	column Supplier
+		dataType: string
+		lineageTag: 90324c6a-790d-4855-820c-49e483823e70
+		summarizeBy: none
+		sourceColumn: Supplier
+
+		annotation SummarizationSetBy = Automatic
+
+	column UnitCost
+		dataType: int64
+		formatString: 0
+		lineageTag: d0cd8dfc-add3-4957-8e3b-9726d52ffc43
+		summarizeBy: sum
+		sourceColumn: UnitCost
+
+		annotation SummarizationSetBy = Automatic
+
+	column LeadTimeDays
+		dataType: int64
+		formatString: 0
+		lineageTag: 31c81a10-11d4-4767-a4d0-17d6a6d50b4c
+		summarizeBy: sum
+		sourceColumn: LeadTimeDays
+
+		annotation SummarizationSetBy = Automatic
+
+	column MinStock
+		dataType: int64
+		formatString: 0
+		lineageTag: 27bd5602-2e51-484b-b3ef-ca5cabf87ae9
+		summarizeBy: sum
+		sourceColumn: MinStock
+
+		annotation SummarizationSetBy = Automatic
+
+	column MaxStock
+		dataType: int64
+		formatString: 0
+		lineageTag: ba039641-99ad-4ab2-b1eb-b11462daa808
+		summarizeBy: sum
+		sourceColumn: MaxStock
+
+		annotation SummarizationSetBy = Automatic
+
+	column Status
+		dataType: string
+		lineageTag: db5f0f60-a1cd-45f5-8dd7-424c05a8b5c7
+		summarizeBy: none
+		sourceColumn: Status
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Products = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\NorthWind Distribution\data\NorthWind_DataBase.xlsx"), null, true),
+				    Products_Sheet = Source{[Item="Products",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Products_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"ProductID", Int64.Type}, {"SKU", type text}, {"ProductName", type text}, {"Category", type text}, {"Brand", type text}, {"Supplier", type text}, {"UnitCost", Int64.Type}, {"LeadTimeDays", Int64.Type}, {"MinStock", Int64.Type}, {"MaxStock", Int64.Type}, {"Status", type text}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "NorthWind Distribution Dashboard"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "7f4d46b7-9567-4073-ad9d-6060dce9c24c"
+  }
+}

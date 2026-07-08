@@ -1,0 +1,296 @@
+table _Measures
+	lineageTag: ccb40271-1664-4c02-bba5-3056ea9d07ac
+
+	measure 'Average Ticket' =
+			
+			DIVIDE(
+			    [Total Sales],
+			    [Orders]
+			)
+		displayFolder: Sales
+		lineageTag: 4eb657a4-7e2b-48d8-a27a-1c011dfcddf8
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure Orders =
+			
+			DISTINCTCOUNT(SalesItems[SaleID])
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: 435270ea-c2ad-4bcc-8973-3c49e466853e
+
+	measure 'Items Sold' =
+			
+			SUM(SalesItems[Quantity])
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: a65bb08f-d588-4965-b7e0-912d27deccd9
+
+	measure 'Total Sales' = SUM(SalesItems[Net Sales])
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: f2c53e31-1a6a-4a08-9bc9-a7cb08f4ff5d
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	measure 'Average Items per Order' =
+			
+			DIVIDE(
+			    [Items Sold],
+			    [Orders]
+			)
+		displayFolder: Sales
+		lineageTag: 2ccc0c71-127b-45e0-9cd5-3efa62debe25
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Sales YTD' =
+			
+			TOTALYTD(
+			    [Total Sales],
+			    Calendar[Date]
+			)
+		formatString: 0
+		displayFolder: Sales
+		lineageTag: 25441d89-f7f3-482c-8e38-161775a8079b
+
+	measure 'Sales MTD' =
+			
+			TOTALMTD(
+			    [Total Sales],
+			    Calendar[Date]
+			)
+		formatString: 0
+		displayFolder: Sales
+		lineageTag: ef7e8d49-8a4f-40ac-9ed3-765ae1169018
+
+	measure 'Sales LY' =
+			
+			CALCULATE(
+			    [Total Sales],
+			    SAMEPERIODLASTYEAR(Calendar[Date])
+			)
+		formatString: 0
+		displayFolder: Sales
+		lineageTag: 077788e1-f354-4ae3-8bf0-b77db6803647
+
+	measure 'Sales Growth %' =
+			
+			DIVIDE(
+			    [Total Sales]-[Sales LY],
+			    [Sales LY]
+			)
+		displayFolder: Sales
+		lineageTag: 98338afc-a5ab-4d71-80c2-5d65d48f9719
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Distinct Products Sold' =
+			
+			DISTINCTCOUNT(
+			    SalesItems[ProductID]
+			)
+		formatString: 0
+		displayFolder: Products
+		lineageTag: 4760e5b9-a3e0-4d35-8eca-86efedeb69a7
+
+	measure 'Average Price' =
+			
+			AVERAGE(
+			    SalesItems[UnitPrice]
+			)
+		displayFolder: Products
+		lineageTag: fee370dd-bc93-4698-954c-b8477b22bfe9
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Average Discount' =
+			
+			AVERAGE(
+			    SalesItems[Discount]
+			)
+		displayFolder: Products
+		lineageTag: cea9b478-e44a-40f7-9f0f-f7158bc25778
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure Customers =
+			
+			DISTINCTCOUNT(
+			    Customers[CustomerID]
+			)
+		formatString: 0
+		displayFolder: Customers
+		lineageTag: 329a4ddd-7a5d-486e-8227-45ba68026ad0
+
+	measure 'Active Customers' =
+			
+			DISTINCTCOUNT(
+			    SalesHeader[CustomerID]
+			)
+		formatString: 0
+		displayFolder: Customers
+		lineageTag: 9c858fad-6a99-4ec9-83e1-f597f09a1519
+
+	measure 'Average Revenue per Customer' =
+			
+			DIVIDE(
+			    [Total Sales],
+			    [Active Customers]
+			)
+		displayFolder: Customers
+		lineageTag: 93214ed8-7f68-407f-899d-8f9bafa47e73
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Total Sales 1K' = DIVIDE([Total Sales],1000,0)
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: 9358d190-1348-4438-b675-10a2de7af2b9
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	measure 'Average Selling Price' =
+			
+			DIVIDE(
+			    [Total Sales],
+			    [Items Sold]
+			)
+		displayFolder: Sales
+		lineageTag: 8a65b2e1-8c1a-4585-97ac-06a0b9d83455
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Sales Share' =
+			
+			DIVIDE(
+			    [Total Sales],
+			    CALCULATE(
+			        [Total Sales],
+			        ALL(Products)
+			    )
+			)
+		displayFolder: Sales
+		lineageTag: 64537c30-6347-45d7-832a-4e831e31ca1c
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Total Cost' =
+			
+			SUMX(
+			    SalesItems,
+			    SalesItems[Quantity]
+			        * RELATED(Products[UnitCost])
+			)
+		formatString: 0
+		displayFolder: Products
+		lineageTag: 750aac03-8abe-4a08-9cc9-5fbf2d046430
+
+	measure 'Net Margin %' =
+			
+			DIVIDE(
+			    [Net Profit],
+			    [Total Sales]
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Sales
+		lineageTag: ba5e6355-2c5c-4da3-aa20-75aaea7194de
+
+	measure 'Markup %' =
+			
+			DIVIDE(
+			    [Net Profit],
+			    [Total Cost]
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Sales
+		lineageTag: 28ca6901-57ec-4374-9de4-6dcc0305c62a
+
+	measure 'Sales Share %' =
+			
+			DIVIDE(
+			    [Total Sales],
+			    CALCULATE(
+			        [Total Sales],
+			        ALL(Products)
+			    )
+			)
+		displayFolder: Sales
+		lineageTag: 205c9b41-5ca8-483b-aad2-5614f99665a2
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Net Profit' = SUM(SalesItems[Net Profit])
+		formatString: #,0
+		displayFolder: Sales
+		lineageTag: 99cbb6b2-3bbb-4af4-927b-21be15bd2468
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	measure 'Product Rank' =
+			
+			RANKX(
+			    ALL(Products[ProductName]),
+			    [Total Sales],
+			    ,
+			    DESC,
+			    DENSE
+			)
+		formatString: 0
+		displayFolder: Products
+		lineageTag: e7da5ba2-0c3e-4597-96fd-bd5468b7c2c8
+
+	measure 'Cumulative Sales' =
+			
+			VAR CurrentSales =
+			    [Total Sales]
+			
+			RETURN
+			SUMX(
+			    FILTER(
+			        ALL(Products[ProductName]),
+			        [Total Sales] >= CurrentSales
+			    ),
+			    [Total Sales]
+			)
+		displayFolder: Sales
+		lineageTag: 219781d2-1420-44f9-8953-ed9769c87a01
+
+		annotation PBI_FormatHint = {"isGeneralNumber":true}
+
+	measure 'Cumulative Sales %' =
+			
+			DIVIDE(
+			    [Cumulative Sales],
+			    CALCULATE(
+			        [Total Sales],
+			        ALL(Products)
+			    )
+			)
+		formatString: 0.00%;-0.00%;0.00%
+		displayFolder: Sales
+		lineageTag: 0e8439b5-c0f7-41e5-b044-352b908084e3
+
+	measure 'ABC Curve' =
+			
+			SWITCH(
+			    TRUE(),
+			    [Cumulative Sales %] <= 0.80, "A",
+			    [Cumulative Sales %] <= 0.95, "B",
+			    "C"
+			)
+		displayFolder: Products
+		lineageTag: 1937d73b-cc50-4bc0-85e0-bafdc1183d1a
+
+	partition _Measures = m
+		mode: import
+		source =
+				let
+				    Source = Table.FromRows(Json.Document(Binary.Decompress(Binary.FromText("i44FAA==", BinaryEncoding.Base64), Compression.Deflate)), let _t = ((type nullable text) meta [Serialized.Text = true]) in type table [Column1 = _t]),
+				    #"Changed Type" = Table.TransformColumnTypes(Source,{{"Column1", type text}}),
+				    #"Removed Columns" = Table.RemoveColumns(#"Changed Type",{"Column1"})
+				in
+				    #"Removed Columns"
+
+	annotation PBI_ResultType = Table
+

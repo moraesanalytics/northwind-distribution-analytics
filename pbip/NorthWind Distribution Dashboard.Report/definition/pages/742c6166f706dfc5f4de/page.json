@@ -1,0 +1,15 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "742c6166f706dfc5f4de",
+  "displayName": "Executive Overview",
+  "displayOption": "ActualSize",
+  "height": 1800,
+  "width": 1600,
+  "visualInteractions": [
+    {
+      "source": "324f4a15c7669ed9a23a",
+      "target": "832a4b61d8c7a19134e7",
+      "type": "DataFilter"
+    }
+  ]
+}

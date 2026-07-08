@@ -1,0 +1,31 @@
+model Model
+	culture: en-US
+	defaultPowerBIDataSourceVersion: powerBI_V3
+	sourceQueryCulture: pt-BR
+	dataAccessOptions
+		legacyRedirects
+		returnErrorValuesAsNull
+
+annotation __PBI_TimeIntelligenceEnabled = 1
+
+annotation PBI_QueryOrder = ["Customers","ProductPrices","Products","SalesHeader","SalesItems","SalesRep","Suppliers","Warehouses","Measures (2)","_Measures"]
+
+annotation PBI_ProTooling = ["DevMode"]
+
+ref table Customers
+ref table ProductPrices
+ref table DateTableTemplate_7a1cddc0-1c94-4d2e-ac52-f74de5a6a853
+ref table LocalDateTable_882496b6-5510-4e08-b68b-41b709dc7823
+ref table Products
+ref table SalesHeader
+ref table SalesItems
+ref table SalesRep
+ref table Suppliers
+ref table Warehouses
+ref table _Measures
+ref table Calendar
+ref table LocalDateTable_8de3d32d-3d37-428b-bcaf-6e224e4ca202
+ref table LocalDateTable_06b46cd4-d6c4-417d-ab2c-973cb7a98fdb
+
+ref cultureInfo en-US
+
