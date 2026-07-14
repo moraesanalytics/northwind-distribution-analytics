@@ -1,0 +1,288 @@
+HTML Insights =
+VAR q = UNICHAR ( 34 )
+
+-- ===== Mês atual (último do filtro) e mês anterior =====
+VAR MaxDate = CALCULATE ( MAX ( SalesHeader[Date] ), ALLSELECTED ( Calendar ) )
+VAR CY = YEAR ( MaxDate )
+VAR CMn = MONTH ( MaxDate )
+VAR PD = EOMONTH ( MaxDate, -1 )
+VAR PY = YEAR ( PD )
+VAR PMn = MONTH ( PD )
+VAR cmLbl = FORMAT ( MaxDate, "MMM/yy", "en-US" )
+VAR pmLbl = FORMAT ( PD, "MMM/yy", "en-US" )
+
+VAR revC = CALCULATE ( [Total Sales],      ALL ( Calendar ), Calendar[Year] = CY, Calendar[Month Number] = CMn )
+VAR revP = CALCULATE ( [Total Sales],      ALL ( Calendar ), Calendar[Year] = PY, Calendar[Month Number] = PMn )
+VAR prfC = CALCULATE ( [Net Profit],       ALL ( Calendar ), Calendar[Year] = CY, Calendar[Month Number] = CMn )
+VAR prfP = CALCULATE ( [Net Profit],       ALL ( Calendar ), Calendar[Year] = PY, Calendar[Month Number] = PMn )
+VAR mgC  = CALCULATE ( [Net Margin %],     ALL ( Calendar ), Calendar[Year] = CY, Calendar[Month Number] = CMn )
+VAR mgP  = CALCULATE ( [Net Margin %],     ALL ( Calendar ), Calendar[Year] = PY, Calendar[Month Number] = PMn )
+VAR ordC = CALCULATE ( [Orders],           ALL ( Calendar ), Calendar[Year] = CY, Calendar[Month Number] = CMn )
+VAR ordP = CALCULATE ( [Orders],           ALL ( Calendar ), Calendar[Year] = PY, Calendar[Month Number] = PMn )
+VAR tkC  = CALCULATE ( [Average Ticket],   ALL ( Calendar ), Calendar[Year] = CY, Calendar[Month Number] = CMn )
+VAR tkP  = CALCULATE ( [Average Ticket],   ALL ( Calendar ), Calendar[Year] = PY, Calendar[Month Number] = PMn )
+VAR cuC  = CALCULATE ( [Active Customers], ALL ( Calendar ), Calendar[Year] = CY, Calendar[Month Number] = CMn )
+VAR cuP  = CALCULATE ( [Active Customers], ALL ( Calendar ), Calendar[Year] = PY, Calendar[Month Number] = PMn )
+
+VAR jCompare =
+    "[" &
+    "{" & q&"k"&q & ":" & q&"Revenue"&q          & "," & q&"f"&q & ":" & q&"money"&q & "," & q&"cur"&q & ":" & FORMAT(revC+0,"0","en-US")      & "," & q&"prev"&q & ":" & FORMAT(revP+0,"0","en-US")      & "}," &
+    "{" & q&"k"&q & ":" & q&"Net Profit"&q       & "," & q&"f"&q & ":" & q&"money"&q & "," & q&"cur"&q & ":" & FORMAT(prfC+0,"0","en-US")      & "," & q&"prev"&q & ":" & FORMAT(prfP+0,"0","en-US")      & "}," &
+    "{" & q&"k"&q & ":" & q&"Net Margin"&q       & "," & q&"f"&q & ":" & q&"pct"&q   & "," & q&"cur"&q & ":" & FORMAT(mgC+0,"0.0000","en-US")  & "," & q&"prev"&q & ":" & FORMAT(mgP+0,"0.0000","en-US")  & "}," &
+    "{" & q&"k"&q & ":" & q&"Orders"&q           & "," & q&"f"&q & ":" & q&"int"&q   & "," & q&"cur"&q & ":" & FORMAT(ordC+0,"0","en-US")      & "," & q&"prev"&q & ":" & FORMAT(ordP+0,"0","en-US")      & "}," &
+    "{" & q&"k"&q & ":" & q&"Average Ticket"&q   & "," & q&"f"&q & ":" & q&"money"&q & "," & q&"cur"&q & ":" & FORMAT(tkC+0,"0","en-US")       & "," & q&"prev"&q & ":" & FORMAT(tkP+0,"0","en-US")       & "}," &
+    "{" & q&"k"&q & ":" & q&"Active Customers"&q & "," & q&"f"&q & ":" & q&"int"&q   & "," & q&"cur"&q & ":" & FORMAT(cuC+0,"0","en-US")       & "," & q&"prev"&q & ":" & FORMAT(cuP+0,"0","en-US")       & "}" &
+    "]"
+
+-- ===== Rankings (top 4) =====
+VAR jTopCat =
+    CONCATENATEX ( TOPN ( 4, VALUES ( Products[Category] ), [Total Sales], DESC ),
+        "{" & q&"n"&q & ":" & q & SUBSTITUTE ( Products[Category], q, "'" ) & q & "," &
+              q&"v"&q & ":" & FORMAT ( [Total Sales] + 0, "0", "en-US" ) & "}",
+        ",", [Total Sales], DESC )
+VAR jTopProd =
+    CONCATENATEX ( TOPN ( 4, VALUES ( Products[ProductName] ), [Total Sales], DESC ),
+        "{" & q&"n"&q & ":" & q & SUBSTITUTE ( Products[ProductName], q, "'" ) & q & "," &
+              q&"v"&q & ":" & FORMAT ( [Total Sales] + 0, "0", "en-US" ) & "}",
+        ",", [Total Sales], DESC )
+VAR jTopCust =
+    CONCATENATEX ( TOPN ( 4, VALUES ( Customers[CustomerName] ), [Total Sales], DESC ),
+        "{" & q&"n"&q & ":" & q & SUBSTITUTE ( Customers[CustomerName], q, "'" ) & q & "," &
+              q&"v"&q & ":" & FORMAT ( [Total Sales] + 0, "0", "en-US" ) & "}",
+        ",", [Total Sales], DESC )
+
+VAR jRanks =
+    "[" &
+    "{" & q&"k"&q & ":" & q&"Top Categories"&q & "," & q&"rows"&q & ":[" & jTopCat  & "]}," &
+    "{" & q&"k"&q & ":" & q&"Top Products"&q   & "," & q&"rows"&q & ":[" & jTopProd & "]}," &
+    "{" & q&"k"&q & ":" & q&"Top Customers"&q  & "," & q&"rows"&q & ":[" & jTopCust & "]}" &
+    "]"
+
+-- ===== Sparkline (últimos 6 meses) =====
+VAR M6 = TOPN ( 6, SUMMARIZE ( ALLSELECTED ( Calendar ), Calendar[Year Month Sort], Calendar[Month Short] ), Calendar[Year Month Sort], DESC )
+VAR sLbl = CONCATENATEX ( M6, q & Calendar[Month Short] & q, ",", Calendar[Year Month Sort], ASC )
+VAR sVal = CONCATENATEX ( M6, FORMAT ( DIVIDE ( [Total Sales], 1000 ) + 0, "0", "en-US" ), ",", Calendar[Year Month Sort], ASC )
+VAR jSpark =
+    "{" & q&"k"&q & ":" & q&"Revenue Trend"&q & "," &
+          q&"lbl"&q & ":[" & sLbl & "]," &
+          q&"val"&q & ":[" & sVal & "]," &
+          q&"yoy"&q & ":" & FORMAT ( [Sales Growth (YoY)] + 0, "0.0000", "en-US" ) & "}"
+
+-- ===== Projeção =====
+VAR jBig =
+    "{" & q&"k"&q & ":" & q&"Projected Revenue"&q & "," &
+          q&"val"&q & ":" & FORMAT ( [Projected Revenue] + 0, "0", "en-US" ) & "," &
+          q&"actual"&q & ":" & FORMAT ( [Total Sales] + 0, "0", "en-US" ) & "}"
+
+VAR json =
+    "{" & q&"cm"&q & ":" & q & cmLbl & q & "," & q&"pm"&q & ":" & q & pmLbl & q & "," &
+          q&"compare"&q & ":" & jCompare & "," &
+          q&"ranks"&q   & ":" & jRanks   & "," &
+          q&"spark"&q   & ":" & jSpark   & "," &
+          q&"big"&q     & ":" & jBig     & "}"
+RETURN
+"<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1'>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+html,body{width:100%;height:100vh;background:transparent;overflow:hidden}
+.in-root{width:100%;height:100vh;display:flex;flex-direction:column;background:#fff;border:1px solid #E9EDF3;border-radius:16px;padding:10px 14px;box-shadow:0 2px 8px rgba(15,23,42,.05);overflow:hidden}
+.in-top{display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.in-ttl{font-size:14px;font-weight:600;color:#0F172A}
+.in-cnt{font-size:10px;font-weight:700;color:#94A3B8;letter-spacing:.04em}
+.nav{display:flex;justify-content:center;flex-shrink:0;padding:3px 0}
+.nav.dn{padding:9px 0 3px}
+.nav button{cursor:pointer;border:1px solid #E9EDF3;background:#fff;color:#4F46E5;border-radius:8px;width:30px;height:20px;font-size:11px;line-height:1;display:flex;align-items:center;justify-content:center;padding:0;transition:background .18s,border-color .18s,transform .18s}
+.nav button:hover{background:#EEF2FF;border-color:#C7D2FE}
+.nav button:active{transform:scale(.9)}
+.post{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px;padding:6px 2px;overflow:hidden}
+.p-tag{font-size:10px;font-weight:800;letter-spacing:.09em;text-transform:uppercase;color:#4F46E5;flex-shrink:0}
+.p-photo{flex:1;min-height:0;max-height:52%;display:flex;align-items:center;justify-content:center;background:#F8FAFF;border:1px solid #EEF2F6;border-radius:12px;padding:12px}
+.p-cap{font-size:12.5px;font-weight:600;color:#0F172A;line-height:1.4;flex-shrink:0}
+.p-cap b.up{color:#16A34A}.p-cap b.dn{color:#E5484D}
+.p-lines{display:flex;flex-direction:column;gap:4px;flex-shrink:0}
+.p-line{font-size:10.5px;color:#64748B;display:flex;align-items:center;gap:6px}
+.p-line i{width:5px;height:5px;border-radius:50%;background:#C7D2FE;flex:none}
+.dots{display:flex;align-items:center;justify-content:center;gap:5px;flex-shrink:0;padding-top:8px;height:14px}
+.dot{width:5px;height:5px;border-radius:99px;background:#E2E8F0;transition:width .32s cubic-bezier(.34,1.4,.5,1),background .28s ease,transform .28s ease}
+.dot.on{background:#6366F1;width:16px;transform:scale(1.15)}
+/* slide animation */
+@keyframes slUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes slDn{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:translateY(0)}}
+.post.a-up{animation:slUp .3s cubic-bezier(.22,.61,.36,1) both}
+.post.a-dn{animation:slDn .3s cubic-bezier(.22,.61,.36,1) both}
+/* compare */
+.cmp{display:flex;align-items:flex-end;justify-content:center;gap:22px;height:100%}
+.cmp .col{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:5px}
+.cmp .bar{width:44px;border-radius:6px 6px 0 0;min-height:6px}
+.cmp .bp{background:#CBD5E1}
+.cmp .bc{background:linear-gradient(180deg,#818CF8,#4F46E5)}
+.cmp .vl{font-size:11px;font-weight:700;color:#0F172A;font-variant-numeric:tabular-nums}
+.cmp .lb{font-size:9.5px;font-weight:600;color:#94A3B8;text-transform:uppercase}
+/* rank */
+.rk{width:100%;display:flex;flex-direction:column;justify-content:center;gap:16px}
+.rk .r{display:flex;flex-direction:column;gap:5px}
+.rk .h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.rk .n{font-size:10.5px;font-weight:500;color:#475569;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk .v{font-size:10px;font-weight:600;color:#0F172A;font-variant-numeric:tabular-nums;flex:none}
+.rk .t{background:#E9EDF3;border-radius:5px;height:9px;overflow:hidden}
+.rk .f{height:100%;background:linear-gradient(90deg,#4F46E5,#818CF8);border-radius:5px}
+/* big */
+.big{text-align:center}
+.big .v{font-size:34px;font-weight:800;color:#4F46E5;line-height:1;letter-spacing:-.02em}
+.big .s{font-size:10.5px;color:#94A3B8;margin-top:6px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}
+</style>
+</head>
+<body>
+<div class='in-root'>
+  <div class='in-top'><div class='in-ttl'>Insights</div><div class='in-cnt' id='cnt'></div></div>
+  <div class='nav'><button id='up'>&#9650;</button></div>
+  <div class='post' id='post'></div>
+  <div class='nav dn'><button id='dn'>&#9660;</button></div>
+  <div class='dots' id='dots'></div>
+</div>
+<script id='d' type='application/json'>" & json & "</script>
+<script>
+(function(){
+'use strict';
+try{
+var D=JSON.parse((document.getElementById('d').textContent||'').trim());
+var money=function(v){return '$'+Math.round(v).toLocaleString('pt-BR');};
+var intf =function(v){return Math.round(v).toLocaleString('pt-BR');};
+var pctf =function(v){return (v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';};
+function f(v,k){return k==='money'?money(v):(k==='pct'?pctf(v):intf(v));}
+
+// ---- monta a lista de posts a partir dos templates ----
+var posts=[];
+(D.compare||[]).forEach(function(c){posts.push({t:'compare',d:c});});
+(D.ranks||[]).forEach(function(r){posts.push({t:'rank',d:r});});
+if(D.spark) posts.push({t:'spark',d:D.spark});
+if(D.big)   posts.push({t:'big',d:D.big});
+var i=0;
+
+function delta(cur,prev){
+  if(!prev) return null;
+  return (cur-prev)/Math.abs(prev);
+}
+function tplCompare(c){
+  var mx=Math.max(c.cur,c.prev,1);
+  var hp=Math.max(6,(c.prev/mx)*100), hc=Math.max(6,(c.cur/mx)*100);
+  var dl=delta(c.cur,c.prev), up=dl!==null&&dl>=0;
+  var cap = dl===null
+    ? `<b>${c.k}</b> at <b>${f(c.cur,c.f)}</b> in ${D.cm}.`
+    : `${c.k} is <b class='${up?'up':'dn'}'>${pctf(Math.abs(dl))} ${up?'higher':'lower'}</b> than last month.`;
+  var diff=c.cur-c.prev;
+  return {
+    tag:c.k,
+    photo:`<div class='cmp'>
+      <div class='col'><div class='vl'>${f(c.prev,c.f)}</div><div class='bar bp' style='height:${hp}%'></div><div class='lb'>${D.pm}</div></div>
+      <div class='col'><div class='vl'>${f(c.cur,c.f)}</div><div class='bar bc' style='height:${hc}%'></div><div class='lb'>${D.cm}</div></div>
+    </div>`,
+    cap:cap,
+    lines:[
+      `${D.pm}: ${f(c.prev,c.f)}`,
+      `${D.cm}: ${f(c.cur,c.f)}`,
+      (c.f==='pct'? `Change: ${pctf(Math.abs(c.cur-c.prev))} pp` : `Change: ${f(Math.abs(diff),c.f)} ${diff>=0?'gain':'drop'}`)
+    ]
+  };
+}
+function tplRank(r){
+  var rows=r.rows||[]; if(!rows.length) return {tag:r.k,photo:'',cap:'No data.',lines:[]};
+  var mx=rows[0].v||1, tot=rows.reduce(function(a,b){return a+b.v;},0);
+  var bars=rows.map(function(x){
+    var w=Math.max(6,(x.v/mx)*100);
+    return `<div class='r'><div class='h'><div class='n'>${x.n}</div><div class='v'>${money(x.v)}</div></div><div class='t'><div class='f' style='width:${w}%'></div></div></div>`;
+  }).join('');
+  return {
+    tag:r.k,
+    photo:`<div class='rk'>${bars}</div>`,
+    cap:`<b>${rows[0].n}</b> leads with <b>${money(rows[0].v)}</b>.`,
+    lines:[
+      `Share of top 4: ${pctf(rows[0].v/tot)}`,
+      rows[1]? `Runner-up: ${rows[1].n} (${money(rows[1].v)})` : '',
+      `Top 4 combined: ${money(tot)}`
+    ].filter(Boolean)
+  };
+}
+function tplSpark(s){
+  var v=s.val||[],l=s.lbl||[];
+  var mx=Math.max.apply(null,v.concat([1])),mn=Math.min.apply(null,v.concat([0]));
+  var W=260,H=110,padX=18,padT=26,padB=22;
+  var X=function(k){return padX+(k*(W-2*padX))/Math.max(1,v.length-1);};
+  var Y=function(x){return H-padB-((x-mn)/Math.max(1,(mx-mn)))*(H-padT-padB);};
+  var pts=v.map(function(x,k){return X(k).toFixed(1)+','+Y(x).toFixed(1);}).join(' ');
+  var up=(s.yoy||0)>=0;
+  var marks=v.map(function(x,k){
+    var px=X(k),py=Y(x);
+    return `<circle cx='${px.toFixed(1)}' cy='${py.toFixed(1)}' r='3' fill='#fff' stroke='#4F46E5' stroke-width='2'/>`+
+           `<text x='${px.toFixed(1)}' y='${(py-9).toFixed(1)}' text-anchor='middle' font-size='8.5' font-weight='700' fill='#0F172A' font-family='Segoe UI'>$${x.toLocaleString('pt-BR')}K</text>`+
+           `<text x='${px.toFixed(1)}' y='${(H-6).toFixed(1)}' text-anchor='middle' font-size='8' font-weight='600' fill='#94A3B8' font-family='Segoe UI'>${l[k]||''}</text>`;
+  }).join('');
+  return {
+    tag:s.k,
+    photo:`<svg viewBox='0 0 ${W} ${H}' preserveAspectRatio='xMidYMid meet' style='width:100%;height:100%'>
+      <polyline points='${pts}' fill='none' stroke='#6366F1' stroke-width='2.5' stroke-linejoin='round' stroke-linecap='round'/>
+      ${marks}
+    </svg>`,
+    cap:`Revenue <b class='${up?'up':'dn'}'>${up?'grew':'fell'} ${pctf(Math.abs(s.yoy||0))}</b> vs last year.`,
+    lines:[
+      `Window: ${l[0]||''} to ${l[l.length-1]||''}`,
+      `Peak: $${Math.max.apply(null,v.concat([0])).toLocaleString('pt-BR')}K`,
+      `Latest: $${(v[v.length-1]||0).toLocaleString('pt-BR')}K`
+    ]
+  };
+}
+function tplBig(b){
+  var open=b.val>b.actual;
+  var extra=b.val-b.actual;
+  return {
+    tag:b.k,
+    photo:`<div class='big'><div class='v'>${money(b.val)}</div><div class='s'>${open?'Open period &middot; run-rate':'Closed period'}</div></div>`,
+    cap: open
+      ? `Projected to close at <b>${money(b.val)}</b> &mdash; <b class='up'>${money(extra)}</b> still to come.`
+      : `Period closed at <b>${money(b.actual)}</b>. No projection needed.`,
+    lines:[
+      `Booked so far: ${money(b.actual)}`,
+      open? `Run-rate uplift: ${pctf(extra/Math.max(1,b.actual))}` : 'All days accounted for',
+      `Reference month: ${D.cm}`
+    ]
+  };
+}
+function build(p){
+  if(p.t==='compare') return tplCompare(p.d);
+  if(p.t==='rank')    return tplRank(p.d);
+  if(p.t==='spark')   return tplSpark(p.d);
+  return tplBig(p.d);
+}
+var elPost=document.getElementById('post'),elDots=document.getElementById('dots'),elCnt=document.getElementById('cnt');
+// dots criados uma unica vez -> a troca de classe dispara a transicao CSS
+elDots.innerHTML=posts.map(function(){return '<div class=\'dot\'></div>';}).join('');
+var dotEls=Array.prototype.slice.call(elDots.querySelectorAll('.dot'));
+
+function render(dir){
+  if(!posts.length){elPost.innerHTML='<div class=\'p-cap\'>No insights.</div>';return;}
+  var o=build(posts[i]);
+  elPost.classList.remove('a-up','a-dn');
+  elPost.innerHTML=
+    `<div class='p-tag'>${o.tag}</div>`+
+    `<div class='p-photo'>${o.photo}</div>`+
+    `<div class='p-cap'>${o.cap}</div>`+
+    `<div class='p-lines'>`+o.lines.map(function(t){return `<div class='p-line'><i></i>${t}</div>`;}).join('')+`</div>`;
+  if(dir){
+    void elPost.offsetWidth;                    // reflow: re-arma a animacao
+    elPost.classList.add(dir>0?'a-up':'a-dn');  // proximo sobe, anterior desce
+  }
+  elCnt.textContent=(i+1)+' / '+posts.length;
+  for(var k=0;k<dotEls.length;k++) dotEls[k].classList.toggle('on',k===i);
+}
+document.getElementById('up').addEventListener('click',function(){i=(i-1+posts.length)%posts.length;render(-1);});
+document.getElementById('dn').addEventListener('click',function(){i=(i+1)%posts.length;render(1);});
+render(0);
+}catch(e){document.getElementById('post').innerHTML='<div style=\'padding:14px;color:#E5484D;font-size:12px\'>'+e.message+'</div>';}
+})();
+</script>
+</body>
+</html>"

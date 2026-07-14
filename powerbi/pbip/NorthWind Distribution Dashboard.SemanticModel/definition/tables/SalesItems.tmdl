@@ -1,0 +1,135 @@
+table SalesItems
+	lineageTag: db2e3788-c46c-4fed-9356-09abae9f1fea
+
+	column SaleItemID
+		dataType: int64
+		formatString: 0
+		lineageTag: 63e4ddb8-04e8-4234-9aa5-a9367b44f9e7
+		summarizeBy: count
+		sourceColumn: SaleItemID
+
+		annotation SummarizationSetBy = Automatic
+
+	column SaleID
+		dataType: string
+		lineageTag: 589c7750-e41e-4ff6-bc6b-2c52bb44ea3a
+		summarizeBy: none
+		sourceColumn: SaleID
+
+		annotation SummarizationSetBy = Automatic
+
+	column ProductID
+		dataType: int64
+		formatString: 0
+		lineageTag: 36f73411-32b2-44ec-b7a9-78811195e688
+		summarizeBy: none
+		sourceColumn: ProductID
+
+		annotation SummarizationSetBy = Automatic
+
+	column WarehouseID
+		dataType: int64
+		formatString: 0
+		lineageTag: 8f6e0cf9-a329-4c48-9ac2-36e68e274a0c
+		summarizeBy: none
+		sourceColumn: WarehouseID
+
+		annotation SummarizationSetBy = Automatic
+
+	column Quantity
+		dataType: int64
+		formatString: 0
+		lineageTag: 95d7253a-75ae-4f21-bbad-b52fbb36991a
+		summarizeBy: sum
+		sourceColumn: Quantity
+
+		annotation SummarizationSetBy = Automatic
+
+	column UnitPrice
+		dataType: int64
+		formatString: 0
+		lineageTag: cd071139-5c95-4640-a6b9-f70e9d95773b
+		summarizeBy: sum
+		sourceColumn: UnitPrice
+
+		annotation SummarizationSetBy = Automatic
+
+	column Discount
+		dataType: double
+		formatString: 0
+		lineageTag: 3067c7f2-e8ed-4402-8a5a-636cd3770f0e
+		summarizeBy: sum
+		sourceColumn: Discount
+
+		changedProperty = DataType
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column 'Gross Sales' = SalesItems[UnitPrice]*SalesItems[Quantity]
+		dataType: double
+		formatString: #,0
+		lineageTag: abe5989b-2e93-4171-bbbe-63523bb144d0
+		summarizeBy: sum
+
+		changedProperty = DataType
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column 'Net Sales' = SalesItems[Gross Sales] - SalesItems[Total Discount]
+		formatString: #,0
+		lineageTag: b6975da2-54e6-449f-a930-0b4d5e993cf2
+		summarizeBy: sum
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column 'Total Discount' = SalesItems[Gross Sales] * SalesItems[Discount]/100
+		formatString: #,0
+		lineageTag: 3f423144-42cd-4e83-851f-0854020893c5
+		summarizeBy: sum
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column Cost =
+			
+			SalesItems[Quantity] * RELATED(Products[UnitCost])
+		dataType: double
+		formatString: #,0
+		lineageTag: 26a5e58d-e08a-466f-937e-017889be360c
+		summarizeBy: sum
+
+		changedProperty = DataType
+
+		annotation SummarizationSetBy = Automatic
+
+		annotation PBI_FormatHint = {"isDecimal":true}
+
+	column 'Net Profit' =
+			
+			SalesItems[Net Sales] - SalesItems[Cost]
+		formatString: #,0.00
+		lineageTag: 5b37f1a4-06fb-45c0-8782-8972b0051048
+		summarizeBy: sum
+
+		annotation SummarizationSetBy = Automatic
+
+	partition SalesItems = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\NDA\northwind-distribution-analytics-main\data\NorthWind_DataBase.xlsx"), null, true),
+				    SalesItems_Sheet = Source{[Item="SalesItems",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(SalesItems_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"SaleItemID", Int64.Type}, {"SaleID", type text}, {"ProductID", Int64.Type}, {"WarehouseID", Int64.Type}, {"Quantity", Int64.Type}, {"UnitPrice", Int64.Type}, {"Discount", Int64.Type}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

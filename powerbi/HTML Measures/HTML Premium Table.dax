@@ -1,0 +1,168 @@
+HTML Premium Table =
+VAR css =
+"<style>
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{width:100%;height:100vh;background:transparent;overflow:hidden}
+.md-root{font-family:'Segoe UI',system-ui,sans-serif;background:#fff;border:1px solid #E9EDF3;border-radius:16px;padding:14px 16px;box-shadow:0 2px 8px rgba(15,23,42,.05);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+.md-title{font-size:16px;font-weight:600;color:#0F172A;letter-spacing:-.01em;margin-bottom:10px;flex-shrink:0}
+.md-scroll{flex:1;min-height:0;overflow:auto}
+.md-scroll::-webkit-scrollbar{width:7px;height:7px}
+.md-scroll::-webkit-scrollbar-thumb{background:#C7D2FE;border-radius:99px}
+.md-scroll::-webkit-scrollbar-track{background:transparent}
+table.md{width:100%;border-collapse:separate;border-spacing:0;font-size:11.5px}
+table.md th{position:sticky;top:0;z-index:2;background:#fff;text-align:center;font-size:9.5px;letter-spacing:.05em;text-transform:uppercase;color:#94A3B8;font-weight:600;padding:9px 10px;border-bottom:1px solid #E9EDF3;white-space:nowrap;cursor:pointer;user-select:none}
+table.md th:hover{color:#475569}
+table.md th.md-left{text-align:left}
+table.md td{padding:9px 10px;border-bottom:1px solid #F5F8FB;color:#334155;white-space:nowrap;text-align:center}
+table.md td.md-left{text-align:left}
+table.md tbody tr{cursor:pointer}
+table.md tbody tr:hover td{background:#F8FAFF}
+table.md tbody tr.sel td{background:#EEF2FF;color:#0F172A}
+table.md tbody tr.sel .md-nm{color:#4F46E5}
+table.md tbody tr.dim td{opacity:.34}
+.md-ar{color:#6366F1;font-size:9px;margin-left:2px}
+.md-nm{font-weight:600;color:#0F172A}
+.md-num{font-variant-numeric:tabular-nums}
+.md-abc{font-size:9.5px;font-weight:700;padding:2px 8px;border-radius:999px;display:inline-block}
+.abcA{background:#ECFDF3;color:#16A34A}
+.abcB{background:#FFF7ED;color:#D97706}
+.abcC{background:#F1F5F9;color:#64748B}
+table.md tfoot td{position:sticky;bottom:0;z-index:2;background:#fff;border-top:1.5px solid #E9EDF3;border-bottom:none;font-weight:700;color:#0F172A;padding:10px}
+</style>"
+
+VAR t =
+    ADDCOLUMNS (
+        VALUES ( Products[ProductName] ),
+        "@abc", [ABC Curve],
+        "@s",   [Total Sales],
+        "@it",  [Items Sold],
+        "@o",   [Orders],
+        "@pr",  [Net Profit],
+        "@asp", [Average Selling Price],
+        "@mk",  [Markup %],
+        "@nm",  [Net Margin %]
+    )
+
+VAR rows1 =
+    CONCATENATEX ( t,
+        "<tr data-k='" & SUBSTITUTE ( Products[ProductName], "'", "&#39;" ) & "'>" &
+        "<td><span class='md-abc abc" & [@abc] & "'>" & [@abc] & "</span></td>" &
+        "<td class='md-left md-nm'>" & Products[ProductName] & "</td>" &
+        "<td class='md-num' data-v='" & FORMAT ( [@s]   + 0, "0",        "en-US" ) & "'>" & FORMAT ( [@s],   "$#,0",    "pt-BR" ) & "</td>" &
+        "<td class='md-num' data-v='" & FORMAT ( [@it]  + 0, "0",        "en-US" ) & "'>" & FORMAT ( [@it],  "#,0",     "pt-BR" ) & "</td>" &
+        "<td class='md-num' data-v='" & FORMAT ( [@o]   + 0, "0",        "en-US" ) & "'>" & FORMAT ( [@o],   "#,0",     "pt-BR" ) & "</td>" &
+        "<td class='md-num' data-v='" & FORMAT ( [@pr]  + 0, "0",        "en-US" ) & "'>" & FORMAT ( [@pr],  "$#,0",    "pt-BR" ) & "</td>" &
+        "<td class='md-num' data-v='" & FORMAT ( [@asp] + 0, "0.00",     "en-US" ) & "'>" & FORMAT ( [@asp], "$#,0.00", "pt-BR" ) & "</td>" &
+        "<td class='md-num' data-v='" & FORMAT ( [@mk]  + 0, "0.000000", "en-US" ) & "'>" & FORMAT ( [@mk],  "0.00%",   "pt-BR" ) & "</td>" &
+        "<td class='md-num' data-v='" & FORMAT ( [@nm]  + 0, "0.000000", "en-US" ) & "'>" & FORMAT ( [@nm],  "0.00%",   "pt-BR" ) & "</td>" &
+        "</tr>",
+        "", [@s], DESC )
+
+VAR totalRow =
+    "<tr>" &
+    "<td></td>" &
+    "<td class='md-left md-nm'>Total</td>" &
+    "<td class='md-num'>" & FORMAT ( [Total Sales],           "$#,0",    "pt-BR" ) & "</td>" &
+    "<td class='md-num'>" & FORMAT ( [Items Sold],            "#,0",     "pt-BR" ) & "</td>" &
+    "<td class='md-num'>" & FORMAT ( [Orders],                "#,0",     "pt-BR" ) & "</td>" &
+    "<td class='md-num'>" & FORMAT ( [Net Profit],            "$#,0",    "pt-BR" ) & "</td>" &
+    "<td class='md-num'>" & FORMAT ( [Average Selling Price], "$#,0.00", "pt-BR" ) & "</td>" &
+    "<td class='md-num'>" & FORMAT ( [Markup %],              "0.00%",   "pt-BR" ) & "</td>" &
+    "<td class='md-num'>" & FORMAT ( [Net Margin %],          "0.00%",   "pt-BR" ) & "</td>" &
+    "</tr>"
+
+RETURN
+css &
+"<div class='md-root'>
+  <div class='md-title'>Products Performance</div>
+  <div class='md-scroll'>
+    <table class='md'>
+      <thead>
+        <tr>
+          <th data-t='text'>ABC Curve<span class='md-ar'></span></th>
+          <th class='md-left' data-t='text'>Product<span class='md-ar'></span></th>
+          <th>Total Sales<span class='md-ar'></span></th>
+          <th>Items Sold<span class='md-ar'></span></th>
+          <th>Orders<span class='md-ar'></span></th>
+          <th>Net Profit<span class='md-ar'></span></th>
+          <th>Avg. Selling Price<span class='md-ar'></span></th>
+          <th>Markup %<span class='md-ar'></span></th>
+          <th>Net Margin %<span class='md-ar'></span></th>
+        </tr>
+      </thead>
+      <tbody>" & rows1 & "</tbody>
+      <tfoot>" & totalRow & "</tfoot>
+    </table>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+try{
+var tbl=document.querySelector('table.md');
+var tbody=tbl.querySelector('tbody');
+var ths=tbl.querySelectorAll('thead th');
+var sc=2,sd=-1;
+var sel={},selN=0,lastK=null;
+
+function rowsNow(){return Array.prototype.slice.call(tbody.querySelectorAll('tr'));}
+function keyOf(tr){return tr.getAttribute('data-k');}
+function applySel(){
+  var rs=rowsNow();
+  for(var i=0;i<rs.length;i++){
+    rs[i].classList.remove('sel','dim');
+    if(selN>0){ if(sel[keyOf(rs[i])]) rs[i].classList.add('sel'); else rs[i].classList.add('dim'); }
+  }
+}
+function modeOf(e){if(e&&e.shiftKey)return 'range';if(e&&(e.ctrlKey||e.metaKey))return 'add';return 'single';}
+function selectRow(tr,e){
+  var k=keyOf(tr),m=modeOf(e),rs=rowsNow(),ks=rs.map(keyOf);
+  if(m==='range'&&lastK!==null&&ks.indexOf(lastK)>=0){
+    var a=ks.indexOf(lastK),b=ks.indexOf(k),lo=Math.min(a,b),hi=Math.max(a,b);
+    for(var i=lo;i<=hi;i++){ if(!sel[ks[i]]){sel[ks[i]]=1;selN++;} }
+  } else if(m==='add'){
+    if(sel[k]){delete sel[k];selN--;} else {sel[k]=1;selN++;}
+  } else {
+    if(selN===1&&sel[k]){sel={};selN=0;} else {sel={};sel[k]=1;selN=1;}
+  }
+  lastK=k;applySel();
+}
+tbody.addEventListener('click',function(e){
+  var tr=e.target&&e.target.closest?e.target.closest('tr'):null;
+  if(tr&&tr.parentNode===tbody) selectRow(tr,e);
+});
+
+function val(row,i){
+  var td=row.children[i];
+  if(!td) return '';
+  var dv=td.getAttribute('data-v');
+  if(dv!==null&&dv!==''){var n=parseFloat(dv);if(!isNaN(n))return n;}
+  return (td.textContent||'').trim().toLowerCase();
+}
+function draw(){
+  var rs=rowsNow();
+  rs.sort(function(a,b){
+    var va=val(a,sc),vb=val(b,sc);
+    if(typeof va==='number'&&typeof vb==='number') return (va-vb)*sd;
+    return String(va).localeCompare(String(vb))*sd;
+  });
+  for(var r=0;r<rs.length;r++) tbody.appendChild(rs[r]);
+  for(var i=0;i<ths.length;i++){
+    var ar=ths[i].querySelector('.md-ar');
+    if(ar) ar.textContent=(i===sc)?(sd===1?' ▲':' ▼'):'';
+  }
+  applySel();
+}
+for(var i=0;i<ths.length;i++){
+  ths[i].setAttribute('data-i',String(i));
+  ths[i].addEventListener('click',function(){
+    var k=parseInt(this.getAttribute('data-i'),10);
+    if(k===sc){sd=-sd;}
+    else{sc=k;sd=(this.getAttribute('data-t')==='text')?1:-1;}
+    draw();
+  });
+}
+draw();
+}catch(e){}
+})();
+</script>"

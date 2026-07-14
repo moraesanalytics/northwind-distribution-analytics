@@ -1,0 +1,206 @@
+HTML Daily Performance =
+VAR q = UNICHAR ( 34 )
+VAR days = VALUES ( Calendar[Date] )
+VAR data =
+    ADDCOLUMNS ( days,
+        "@ym",  FORMAT ( Calendar[Date], "YYYY-MM" ),
+        "@lbl", FORMAT ( Calendar[Date], "MMM yyyy", "en-US" ),
+        "@d",   DAY ( Calendar[Date] ),
+        "@rev", CALCULATE ( [Total Sales 1K] ),
+        "@ord", CALCULATE ( [Orders] ) )
+VAR json =
+    "[" &
+    CONCATENATEX ( data,
+        "{" & q & "ym"  & q & ":" & q & [@ym]  & q & "," &
+              q & "lbl" & q & ":" & q & [@lbl] & q & "," &
+              q & "d"   & q & ":" & [@d] & "," &
+              q & "rev" & q & ":" & FORMAT ( [@rev] + 0, "0" ) & "," &
+              q & "ord" & q & ":" & FORMAT ( [@ord] + 0, "0" ) & "}",
+        ",", Calendar[Date], ASC ) &
+    "]"
+RETURN
+"<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1'>
+<script src='https://cdn.jsdelivr.net/npm/apexcharts'></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+html,body{width:100%;height:100vh;background:transparent;overflow:hidden}
+.rt-root{width:100%;height:100vh;display:flex;flex-direction:column;background:#fff;border:1px solid #E9EDF3;border-radius:16px;padding:14px 18px;box-shadow:0 2px 8px rgba(15,23,42,.05)}
+.rt-head{display:flex;justify-content:space-between;align-items:center;flex-shrink:0;margin-bottom:4px;gap:12px}
+.rt-t{font-size:16px;font-weight:600;color:#0F172A;letter-spacing:-.01em}
+.rt-right{display:flex;align-items:center;gap:16px;flex-wrap:wrap;justify-content:flex-end}
+.rt-lg{display:flex;gap:14px;font-size:12px;font-weight:600;color:#64748B;align-items:center}
+.rt-lg span{display:inline-flex;align-items:center;gap:6px}
+.rt-lg i{width:12px;height:12px;border-radius:3px;background:#6366F1}
+.rt-nav{display:flex;align-items:center;gap:6px}
+.rt-nav button{cursor:pointer;border:1px solid #E9EDF3;background:#fff;color:#334155;border-radius:8px;width:24px;height:22px;font-size:13px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.rt-nav button:disabled{opacity:.35;cursor:default}
+.rt-nav b{font-size:12px;font-weight:600;color:#334155;min-width:96px;text-align:center}
+.chart-wrap{flex:1;position:relative;display:flex;flex-direction:column;min-height:0}
+.chart-canvas{width:100%;flex:1;min-height:150px;position:relative}
+#chart{position:absolute;top:0;left:0;right:0;bottom:0}
+.loading{display:flex;align-items:center;justify-content:center;height:100%;color:#94a3b8;font-size:11px}
+.chart-footer{text-align:center;color:#64748B;font-size:11px;font-weight:600;padding-top:6px;flex-shrink:0}
+.rt-tip{position:absolute;z-index:60;pointer-events:none;opacity:0;transition:opacity .12s ease}
+.apex-tt{background:rgba(255,255,255,0.98);border:1px solid rgba(226,232,240,0.85);border-radius:12px;box-shadow:0 6px 24px -4px rgba(0,0,0,.16),0 2px 8px -2px rgba(0,0,0,.08);width:176px;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif;padding-bottom:8px}
+.tt-head{padding:8px 12px 7px;border-bottom:1px solid #f1f5f9}
+.tt-day{font-size:12px;font-weight:700;color:#0f172a}
+.tt-body{padding:8px 12px}
+.tt-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:5px}
+.tt-row:last-child{margin-bottom:0}
+.tt-lbl{display:flex;align-items:center;gap:6px;font-size:10.5px;font-weight:700;color:#64748b;text-transform:uppercase;letter-spacing:.03em}
+.tt-dot{width:8px;height:8px;border-radius:2px}
+.tt-val{font-size:12px;font-weight:700;color:#0f172a}
+</style>
+</head>
+<body>
+<div class='rt-root'>
+  <div class='rt-head'>
+    <div class='rt-t'>Daily Performance</div>
+    <div class='rt-right'>
+      <div class='rt-lg'><span><i></i>Revenue ($K)</span><span><svg width='24' height='11'><line x1='1' y1='5.5' x2='23' y2='5.5' stroke='#94A3B8' stroke-width='2.5' stroke-dasharray='4 3'/></svg>7-day avg</span></div>
+      <div class='rt-nav'><button id='prev'>&#8249;</button><b id='mlabel'></b><button id='next'>&#8250;</button></div>
+    </div>
+  </div>
+  <div class='chart-wrap'><div class='chart-canvas'><div id='chart'><div class='loading'>Carregando...</div></div></div><div class='chart-footer' id='foot'></div></div>
+</div>
+<script id='d' type='application/json'>" & json & "</script>
+<script>
+(function(){
+'use strict';
+var tries=0;
+function boot(){
+// O CDN do ApexCharts carrega async: ao trocar de aba o iframe e recriado e o
+// script inline pode rodar antes da lib existir. Espera ela aparecer.
+if(typeof ApexCharts==='undefined'){
+  if(++tries>200){var c0=document.getElementById('chart');if(c0)c0.textContent='ApexCharts nao carregou.';return;}
+  setTimeout(boot,50);return;
+}
+try{
+var all=JSON.parse((document.getElementById('d').textContent||'').trim());
+var el=document.getElementById('chart');
+el.innerHTML='';
+var canvas=el.parentElement;
+
+var maAll=all.map(function(_,i){var s=0,c=0;for(var k=Math.max(0,i-6);k<=i;k++){s+=all[k].rev;c++;}return c?s/c:0;});
+all.forEach(function(d,i){d.ma=maAll[i];});
+var mm={},order=[];
+all.forEach(function(d){if(!mm[d.ym]){mm[d.ym]={ym:d.ym,label:d.lbl,days:[]};order.push(d.ym);}mm[d.ym].days.push(d);});
+var months=order.map(function(k){return mm[k];});
+var cur=months.length-1;
+var curDays=[];
+
+function ttHead(lbl){return '<div class=""apex-tt""><div class=""tt-head""><span class=""tt-day"">'+lbl+'</span></div><div class=""tt-body"">';}
+function ttRow(color,label,val){return '<div class=""tt-row""><div class=""tt-lbl""><div class=""tt-dot"" style=""background:'+color+'""></div>'+label+'</div><span class=""tt-val"">'+val+'</span></div>';}
+function ttClose(){return '</div></div>';}
+function tipHTML(d){return ttHead(d.lbl+' &middot; '+d.d)+ttRow('#6366F1','Revenue','$'+d.rev+'K')+ttRow('#0EA5E9','Orders',d.ord)+ttRow('#94A3B8','7-day avg','$'+d.ma.toFixed(1)+'K')+ttClose();}
+
+var tip=document.createElement('div');tip.className='rt-tip';canvas.appendChild(tip);
+
+var selSet={},selCount=0,lastClick=null;
+function selHas(i){return selSet['i'+i]===1;}
+function selAdd(i){if(!selHas(i)){selSet['i'+i]=1;selCount++;}}
+function selDel(i){if(selHas(i)){delete selSet['i'+i];selCount--;}}
+function selClear(){selSet={};selCount=0;lastClick=null;}
+
+function barPaths(){return el.querySelectorAll('.apexcharts-bar-series path');}
+function barCenters(){var out=[],p=barPaths();for(var i=0;i<p.length;i++){var r=p[i].getBoundingClientRect();if(!r.width&&!r.height)continue;out.push({i:i,cx:(r.left+r.right)/2});}return out;}
+function nearest(x){var c=barCenters();if(!c.length)return -1;var best=c[0].i,bd=Math.abs(x-c[0].cx);for(var j=1;j<c.length;j++){var dd=Math.abs(x-c[j].cx);if(dd<bd){bd=dd;best=c[j].i;}}return best;}
+function applyColors(){
+  var p=barPaths();
+  for(var i=0;i<curDays.length;i++){
+    if(!p[i])continue;
+    var on=selCount>0?selHas(i):true;
+    p[i].setAttribute('fill',on?'#6366F1':'#C7D2FE');
+    if(selCount>0&&selHas(i)){p[i].setAttribute('stroke','#4F46E5');p[i].setAttribute('stroke-width','2');}
+    else{p[i].setAttribute('stroke','none');p[i].setAttribute('stroke-width','0');}
+  }
+  var lp=el.querySelector('.apexcharts-line-series path.apexcharts-line');
+  if(lp) lp.style.opacity=selCount>0?'0.35':'1';
+}
+function mode(e){if(e&&e.shiftKey)return 'range';if(e&&(e.ctrlKey||e.metaKey))return 'add';return 'single';}
+function selectIdx(i,e){
+  var m=mode(e);
+  if(m==='range'){var a=Math.min(lastClick==null?i:lastClick,i),b=Math.max(lastClick==null?i:lastClick,i);for(var j=a;j<=b;j++)selAdd(j);}
+  else if(m==='add'){if(selHas(i))selDel(i);else selAdd(i);}
+  else{if(selCount===1&&selHas(i))selClear();else{selClear();selAdd(i);}}
+  lastClick=i;applyColors();
+}
+
+var chart=null;
+function renderMonth(){
+  var mo=months[cur];curDays=mo.days;selClear();
+  var cats=curDays.map(function(d){return String(d.d);});
+  var rev=curDays.map(function(d){return d.rev;});
+  var ma=curDays.map(function(d){return Math.round(d.ma*10)/10;});
+  var maxRev=Math.max.apply(null,rev.concat([1]));
+  var maxMA=Math.max.apply(null,ma.concat([1]));
+  if(chart){try{chart.destroy();}catch(e){}}
+  el.innerHTML='';
+  var opts={
+   series:[
+     {name:'7-day avg',type:'line',yAxisIndex:0,data:ma},
+     {name:'Revenue',type:'bar',yAxisIndex:1,data:rev}
+   ],
+   chart:{type:'line',height:'100%',width:'100%',toolbar:{show:false},fontFamily:'Segoe UI,system-ui,sans-serif',
+     animations:{enabled:false},parentHeightOffset:0,redrawOnParentResize:false,redrawOnWindowResize:false,
+     zoom:{enabled:false},selection:{enabled:false},pan:{enabled:false}},
+   colors:['#94A3B8','#6366F1'],
+   stroke:{width:[2,0],curve:'smooth',dashArray:[4,0]},
+   markers:{size:0},
+   plotOptions:{bar:{columnWidth:'62%',borderRadius:3,borderRadiusApplication:'end',dataLabels:{position:'top'}}},
+   fill:{opacity:1},
+   states:{normal:{filter:{type:'none'}},hover:{filter:{type:'none'}},active:{filter:{type:'none'}}},
+   dataLabels:{enabled:true,enabledOnSeries:[0,1],offsetY:-8,background:{enabled:false},
+     formatter:function(v,o){if(o.seriesIndex===0){return ((o.dataPointIndex+1)%7===0)?v:'';}return v;},
+     style:{fontSize:'10.5px',fontWeight:700,colors:['#94A3B8','#64748B']}},
+   xaxis:{type:'category',categories:cats,axisBorder:{show:false},axisTicks:{show:false},crosshairs:{show:false},
+     labels:{show:true,rotate:0,hideOverlappingLabels:false,style:{colors:'#64748B',fontSize:'11px'}},tooltip:{enabled:false}},
+   yaxis:[
+     {show:false,min:-maxMA*3,max:maxMA*1.35,forceNiceScale:false},
+     {show:false,min:0,max:maxRev*1.5,forceNiceScale:false}
+   ],
+   grid:{show:false,padding:{top:14,right:8,left:8,bottom:0}},
+   legend:{show:false},
+   tooltip:{enabled:false}
+  };
+  chart=new ApexCharts(el,opts);
+  chart.render().then(function(){
+    applyColors();
+    var p=barPaths();for(var i=0;i<p.length;i++){p[i].style.cursor='pointer';}
+  });
+  document.getElementById('mlabel').textContent=mo.label;
+  document.getElementById('foot').textContent=mo.label;
+  document.getElementById('prev').disabled=cur<=0;
+  document.getElementById('next').disabled=cur>=months.length-1;
+}
+
+el.addEventListener('mousemove',function(ev){
+  var i=nearest(ev.clientX);
+  if(i<0||!curDays[i]){tip.style.opacity='0';return;}
+  tip.innerHTML=tipHTML(curDays[i]);
+  var rect=canvas.getBoundingClientRect();
+  var tw=tip.offsetWidth||176,th=tip.offsetHeight||100;
+  var lx=ev.clientX-rect.left+16,ly=ev.clientY-rect.top-th-12;
+  if(lx+tw>canvas.clientWidth-6) lx=ev.clientX-rect.left-tw-16;
+  if(lx<6) lx=6;
+  if(ly<6) ly=ev.clientY-rect.top+16;
+  if(ly+th>canvas.clientHeight-6) ly=canvas.clientHeight-th-6;
+  tip.style.left=lx+'px';tip.style.top=ly+'px';tip.style.opacity='1';
+});
+el.addEventListener('mouseleave',function(){tip.style.opacity='0';});
+el.addEventListener('click',function(ev){var i=nearest(ev.clientX);if(i>=0)selectIdx(i,ev);});
+document.getElementById('prev').addEventListener('click',function(){if(cur>0){cur--;renderMonth();}});
+document.getElementById('next').addEventListener('click',function(){if(cur<months.length-1){cur++;renderMonth();}});
+
+renderMonth();
+}catch(e){var c=document.getElementById('chart');if(c)c.textContent=e.message;}
+}
+if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',boot);}else{boot();}
+})();
+</script>
+</body>
+</html>"

@@ -1,0 +1,301 @@
+HTML Revenue Matrix =
+VAR q = UNICHAR ( 34 )
+
+-- Meses visíveis no filtro
+VAR M = SUMMARIZE ( Calendar, Calendar[Year Month Sort], Calendar[Month Short], Calendar[Year] )
+
+VAR jMonths =
+    CONCATENATEX ( M,
+        "{" & q & "m" & q & ":" & q & Calendar[Month Short] & q & "," &
+              q & "y" & q & ":" & FORMAT ( Calendar[Year], "0", "en-US" ) & "}",
+        ",", Calendar[Year Month Sort], ASC )
+
+-- Célula com TODAS as métricas (r = $K, i = items, o = orders, nm = margem, mk = markup)
+-- Retorna "null" quando não houve venda.
+VAR jColTot =
+    CONCATENATEX ( M,
+        VAR rs = [Total Sales]
+        RETURN
+            IF ( ISBLANK ( rs ), "null",
+                "{" & q & "r"  & q & ":" & FORMAT ( DIVIDE ( rs, 1000 ), "0",      "en-US" ) & "," &
+                      q & "i"  & q & ":" & FORMAT ( [Items Sold]  + 0,  "0",      "en-US" ) & "," &
+                      q & "o"  & q & ":" & FORMAT ( [Orders]      + 0,  "0",      "en-US" ) & "," &
+                      q & "nm" & q & ":" & FORMAT ( [Net Margin %] + 0, "0.0000", "en-US" ) & "," &
+                      q & "mk" & q & ":" & FORMAT ( [Markup %]     + 0, "0.0000", "en-US" ) & "}" ),
+        ",", Calendar[Year Month Sort], ASC )
+
+VAR jCats =
+    CONCATENATEX ( VALUES ( Products[Category] ),
+        VAR catName = Products[Category]
+        VAR catVals =
+            CONCATENATEX ( M,
+                VAR rs = [Total Sales]
+                RETURN
+                    IF ( ISBLANK ( rs ), "null",
+                        "{" & q & "r"  & q & ":" & FORMAT ( DIVIDE ( rs, 1000 ), "0",      "en-US" ) & "," &
+                              q & "i"  & q & ":" & FORMAT ( [Items Sold]  + 0,  "0",      "en-US" ) & "," &
+                              q & "o"  & q & ":" & FORMAT ( [Orders]      + 0,  "0",      "en-US" ) & "," &
+                              q & "nm" & q & ":" & FORMAT ( [Net Margin %] + 0, "0.0000", "en-US" ) & "," &
+                              q & "mk" & q & ":" & FORMAT ( [Markup %]     + 0, "0.0000", "en-US" ) & "}" ),
+                ",", Calendar[Year Month Sort], ASC )
+        VAR catTot =
+            "{" & q & "r"  & q & ":" & FORMAT ( DIVIDE ( [Total Sales], 1000 ) + 0, "0",      "en-US" ) & "," &
+                  q & "i"  & q & ":" & FORMAT ( [Items Sold]   + 0, "0",      "en-US" ) & "," &
+                  q & "o"  & q & ":" & FORMAT ( [Orders]       + 0, "0",      "en-US" ) & "," &
+                  q & "nm" & q & ":" & FORMAT ( [Net Margin %] + 0, "0.0000", "en-US" ) & "," &
+                  q & "mk" & q & ":" & FORMAT ( [Markup %]     + 0, "0.0000", "en-US" ) & "}"
+        VAR jProds =
+            CONCATENATEX ( CALCULATETABLE ( VALUES ( Products[ProductName] ) ),
+                VAR pVals =
+                    CONCATENATEX ( M,
+                        VAR rs2 = [Total Sales]
+                        RETURN
+                            IF ( ISBLANK ( rs2 ), "null",
+                                "{" & q & "r"  & q & ":" & FORMAT ( DIVIDE ( rs2, 1000 ), "0",      "en-US" ) & "," &
+                                      q & "i"  & q & ":" & FORMAT ( [Items Sold]  + 0,  "0",      "en-US" ) & "," &
+                                      q & "o"  & q & ":" & FORMAT ( [Orders]      + 0,  "0",      "en-US" ) & "," &
+                                      q & "nm" & q & ":" & FORMAT ( [Net Margin %] + 0, "0.0000", "en-US" ) & "," &
+                                      q & "mk" & q & ":" & FORMAT ( [Markup %]     + 0, "0.0000", "en-US" ) & "}" ),
+                        ",", Calendar[Year Month Sort], ASC )
+                VAR pTot =
+                    "{" & q & "r"  & q & ":" & FORMAT ( DIVIDE ( [Total Sales], 1000 ) + 0, "0",      "en-US" ) & "," &
+                          q & "i"  & q & ":" & FORMAT ( [Items Sold]   + 0, "0",      "en-US" ) & "," &
+                          q & "o"  & q & ":" & FORMAT ( [Orders]       + 0, "0",      "en-US" ) & "," &
+                          q & "nm" & q & ":" & FORMAT ( [Net Margin %] + 0, "0.0000", "en-US" ) & "," &
+                          q & "mk" & q & ":" & FORMAT ( [Markup %]     + 0, "0.0000", "en-US" ) & "}"
+                RETURN
+                    "{" & q & "p" & q & ":" & q & SUBSTITUTE ( Products[ProductName], q, "'" ) & q & "," &
+                          q & "tot" & q & ":" & pTot & "," &
+                          q & "v"   & q & ":[" & pVals & "]}",
+                ",", [Total Sales], DESC )
+        RETURN
+            "{" & q & "c" & q & ":" & q & SUBSTITUTE ( catName, q, "'" ) & q & "," &
+                  q & "tot"   & q & ":" & catTot & "," &
+                  q & "v"     & q & ":[" & catVals & "]," &
+                  q & "prods" & q & ":[" & jProds & "]}",
+        ",", [Total Sales], DESC )
+
+VAR grand =
+    "{" & q & "r"  & q & ":" & FORMAT ( DIVIDE ( [Total Sales], 1000 ) + 0, "0",      "en-US" ) & "," &
+          q & "i"  & q & ":" & FORMAT ( [Items Sold]   + 0, "0",      "en-US" ) & "," &
+          q & "o"  & q & ":" & FORMAT ( [Orders]       + 0, "0",      "en-US" ) & "," &
+          q & "nm" & q & ":" & FORMAT ( [Net Margin %] + 0, "0.0000", "en-US" ) & "," &
+          q & "mk" & q & ":" & FORMAT ( [Markup %]     + 0, "0.0000", "en-US" ) & "}"
+
+VAR json =
+    "{" & q & "months" & q & ":[" & jMonths & "]," &
+          q & "cats"   & q & ":[" & jCats   & "]," &
+          q & "colTot" & q & ":[" & jColTot & "]," &
+          q & "grand"  & q & ":"  & grand   & "}"
+RETURN
+"<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1'>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+html,body{width:100%;height:100vh;background:transparent;overflow:hidden}
+.mx-root{width:100%;height:100vh;display:flex;flex-direction:column;background:#fff;border:1px solid #E9EDF3;border-radius:16px;padding:14px 16px;box-shadow:0 2px 8px rgba(15,23,42,.05);overflow:hidden}
+.mx-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-shrink:0;margin-bottom:10px}
+.mx-title{font-size:16px;font-weight:600;color:#0F172A;letter-spacing:-.01em}
+.mx-tools{display:flex;align-items:center;gap:8px}
+.mx-sel{appearance:none;-webkit-appearance:none;background:#EEF2FF;color:#4F46E5;border:1px solid #C7D2FE;border-radius:9px;padding:0 26px 0 11px;height:30px;font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.03em;cursor:pointer;outline:none;min-width:150px;
+  background-image:linear-gradient(45deg,transparent 50%,#4F46E5 50%),linear-gradient(135deg,#4F46E5 50%,transparent 50%);
+  background-position:calc(100% - 14px) 13px,calc(100% - 9px) 13px;background-size:5px 5px,5px 5px;background-repeat:no-repeat}
+.mx-sel:hover{background-color:#E0E7FF}
+.mx-search{display:flex;align-items:center;background:#fff;border:1px solid #E9EDF3;border-radius:9px;padding:6px 10px;width:190px;transition:border-color .2s,box-shadow .2s}
+.mx-search:focus-within{border-color:#6366F1;box-shadow:0 0 0 3px rgba(99,102,241,.12)}
+.mx-search svg{width:13px;height:13px;stroke:#94A3B8;margin-right:7px;flex:none}
+.mx-search input{border:0;outline:0;background:transparent;font-size:11.5px;color:#0F172A;width:100%}
+.mx-search input::placeholder{color:#94A3B8}
+.mx-btn{cursor:pointer;border:1px solid #E9EDF3;background:#fff;color:#334155;border-radius:8px;height:30px;padding:0 10px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.03em}
+.mx-btn:hover{border-color:#C7D2FE;background:#F8FAFF}
+.mx-scroll{flex:1;min-height:0;overflow:auto;border:1px solid #EEF2F6;border-radius:12px}
+.mx-scroll::-webkit-scrollbar{width:7px;height:7px}
+.mx-scroll::-webkit-scrollbar-thumb{background:#C7D2FE;border-radius:99px}
+.mx-scroll::-webkit-scrollbar-track{background:transparent}
+table.mx{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%;white-space:nowrap}
+table.mx th{background:#F8FAFC;color:#94A3B8;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;padding:8px 6px;border-bottom:1px solid #E9EDF3;position:sticky;top:0;z-index:20;text-align:center}
+table.mx th.y2{top:29px;z-index:19}
+table.mx th.nm{left:0;z-index:30;text-align:left;min-width:230px;max-width:230px;border-right:1px solid #E9EDF3}
+table.mx th.tot{right:0;z-index:32;color:#475569;border-left:1px solid #E9EDF3;min-width:66px}
+table.mx td{padding:0;border-bottom:1px solid #F5F8FB;font-size:11px;text-align:center}
+table.mx td.nm{position:sticky;left:0;z-index:10;background:#fff;text-align:left;padding:5px 10px;border-right:1px solid #E9EDF3;min-width:230px;max-width:230px;overflow:hidden;text-overflow:ellipsis}
+table.mx td.tot{position:sticky;right:0;z-index:12;border-left:1px solid #E9EDF3;padding:3px 6px}
+tr.cat td.nm{background:#F4F6FA;color:#0F172A;cursor:pointer;user-select:none;font-weight:700}
+tr.prod td.nm{padding-left:28px;color:#334155;font-weight:500}
+tr:hover td.nm{background:#EEF2FF}
+.tw{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;border-radius:4px;background:#E0E7FF;color:#4F46E5;font-size:9px;margin-right:7px;flex:none}
+.cell{display:flex;align-items:center;justify-content:center;width:42px;height:22px;margin:2px auto;border-radius:6px;font-variant-numeric:tabular-nums;font-weight:600;cursor:default}
+.cell.agg{font-weight:800;border:1px solid rgba(15,23,42,.06)}
+.emp{color:#CBD5E1;background:transparent!important}
+table.mx tfoot td{position:sticky;bottom:0;z-index:22;background:#fff;border-top:1.5px solid #E9EDF3;border-bottom:none;padding:3px 6px}
+table.mx tfoot td.nm{z-index:34;left:0;text-align:left;padding:8px 10px;font-weight:800;color:#0F172A;background:#EDF1F6}
+table.mx tfoot td.tot{z-index:36;right:0}
+.mx-tip{position:fixed;z-index:9999;pointer-events:none;opacity:0;transition:opacity .12s ease;background:#fff;border:1px solid #E9EDF3;border-radius:10px;box-shadow:0 8px 26px -6px rgba(15,23,42,.18);padding:9px 12px;min-width:160px}
+.mx-tip .t1{font-size:11.5px;font-weight:700;color:#0F172A}
+.mx-tip .t2{font-size:10px;color:#94A3B8;margin-top:2px;text-transform:uppercase;letter-spacing:.04em}
+.mx-tip .t3{font-size:17px;font-weight:800;color:#4F46E5;margin-top:6px}
+</style>
+</head>
+<body>
+<div class='mx-root'>
+  <div class='mx-head'>
+    <div class='mx-title' id='ttl'>Revenue Matrix</div>
+    <div class='mx-tools'>
+      <select class='mx-sel' id='met'>
+        <option value='r'>Revenue ($K)</option>
+        <option value='i'>Items Sold</option>
+        <option value='o'>Orders</option>
+        <option value='nm'>Net Margin</option>
+        <option value='mk'>Markup</option>
+      </select>
+      <div class='mx-search'>
+        <svg viewBox='0 0 24 24' fill='none' stroke-width='2.4' stroke-linecap='round'><circle cx='11' cy='11' r='8'></circle><line x1='21' y1='21' x2='16.65' y2='16.65'></line></svg>
+        <input id='q' type='text' placeholder='Search...'>
+      </div>
+      <button class='mx-btn' id='toggleAll'>Expand</button>
+    </div>
+  </div>
+  <div class='mx-scroll'><table class='mx'><thead id='hd'></thead><tbody id='bd'></tbody><tfoot id='ft'></tfoot></table></div>
+</div>
+<div class='mx-tip' id='tip'><div class='t1' id='tp1'></div><div class='t2' id='tp2'></div><div class='t3' id='tp3'></div></div>
+<script id='d' type='application/json'>" & json & "</script>
+<script>
+(function(){
+'use strict';
+try{
+var D=JSON.parse((document.getElementById('d').textContent||'').trim());
+var months=D.months||[],cats=D.cats||[],colTot=D.colTot||[],grand=D.grand||{};
+var hd=document.getElementById('hd'),bd=document.getElementById('bd'),ft=document.getElementById('ft');
+var tip=document.getElementById('tip'),tp1=document.getElementById('tp1'),tp2=document.getElementById('tp2'),tp3=document.getElementById('tp3');
+var open={},term='',allOpen=false,metric='r';
+
+var META={r:{lbl:'Revenue ($K)',t:'Revenue Matrix ($K)'},i:{lbl:'Items Sold',t:'Items Sold Matrix'},
+          o:{lbl:'Orders',t:'Orders Matrix'},nm:{lbl:'Net Margin',t:'Net Margin Matrix'},mk:{lbl:'Markup',t:'Markup Matrix'}};
+var IND=['#EEF2FF','#E0E7FF','#C7D2FE','#A5B4FC','#818CF8','#6366F1','#4F46E5'];
+var SLT=['#8496AC','#78899E','#6B7D91','#5F7185','#536478','#47586C','#3B4C60'];
+
+function val(cell){return cell?cell[metric]:null;}
+function fmt(v){
+  if(v===null||v===undefined) return '';
+  if(metric==='nm'||metric==='mk') return (v*100).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+'%';
+  return Number(v).toLocaleString('pt-BR');
+}
+// escala por QUANTIS -> separa os tons mesmo com outliers
+function quantiles(){
+  var arr=[];
+  cats.forEach(function(c){(c.prods||[]).forEach(function(p){(p.v||[]).forEach(function(x){var v=val(x);if(v!==null&&v!==undefined)arr.push(v);});});});
+  arr.sort(function(a,b){return a-b;});
+  var n=arr.length,qs=[];
+  if(!n) return qs;
+  [0.14,0.29,0.43,0.57,0.71,0.86].forEach(function(p){qs.push(arr[Math.min(n-1,Math.floor(p*n))]);});
+  return qs;
+}
+var QS=[];
+function binOf(v){var b=0;for(var i=0;i<QS.length;i++){if(v>QS[i])b=i+1;}return b;}
+function style(v,ramp){
+  if(v===null||v===undefined) return '';
+  var isAgg=(ramp===SLT);
+  if(v<0) return isAgg?'background:#DC2626;color:#fff':'background:#FEE2E2;color:#DC2626';
+  var b=binOf(v),bg=ramp[b];
+  var fg=isAgg?'#fff':(b>=4?'#fff':'#0F172A');
+  return 'background:'+bg+';color:'+fg;
+}
+var TOTST='background:#64748B;color:#fff;border-color:rgba(15,23,42,.18)';
+// mode: 0 = valores (indigo) | 1 = subtotal categoria (slate) | 2 = total (solido + branco)
+function cells(vs,ci,pi,mode){
+  var h='';
+  for(var i=0;i<months.length;i++){
+    var v=val(vs[i]);
+    if(v===null||v===undefined){h+=`<td><div class='cell emp'>-</div></td>`;}
+    else{
+      var st=(mode===2)?TOTST:style(v,(mode===1)?SLT:IND);
+      h+=`<td><div class='cell${mode?' agg':''}' style='${st}' data-c='${ci}' data-p='${pi}' data-i='${i}'>${fmt(v)}</div></td>`;
+    }
+  }
+  return h;
+}
+function totCell(o){
+  var v=val(o);
+  return `<td class='tot'><div class='cell agg' style='${TOTST}'>${fmt(v)}</div></td>`;
+}
+function renderHead(){
+  var yrs=[],last=null;
+  months.forEach(function(m){if(m.y!==last){yrs.push({y:m.y,n:1});last=m.y;}else{yrs[yrs.length-1].n++;}});
+  var h=`<tr><th class='nm' rowspan='2'>Category / Product</th>`;
+  yrs.forEach(function(g){h+=`<th colspan='${g.n}'>${g.y}</th>`;});
+  h+=`<th class='tot' rowspan='2'>Total</th></tr><tr>`;
+  months.forEach(function(m){h+=`<th class='y2'>${m.m}</th>`;});
+  h+=`</tr>`;
+  hd.innerHTML=h;
+}
+function match(c){
+  if(!term) return {show:true,prods:c.prods};
+  var t=term.toLowerCase();
+  if(String(c.c).toLowerCase().indexOf(t)>=0) return {show:true,prods:c.prods};
+  var ps=(c.prods||[]).filter(function(p){return String(p.p).toLowerCase().indexOf(t)>=0;});
+  return {show:ps.length>0,prods:ps};
+}
+function renderBody(){
+  QS=quantiles();
+  document.getElementById('ttl').textContent=META[metric].t;
+  var h='';
+  cats.forEach(function(c,ci){
+    var m=match(c);
+    if(!m.show) return;
+    var isOpen=(term!=='')||!!open[c.c];
+    h+=`<tr class='cat' data-c='${ci}'><td class='nm'><span class='tw'>${isOpen?'&#8722;':'+'}</span>${c.c}</td>`+cells(c.v||[],ci,-1,1)+totCell(c.tot)+`</tr>`;
+    if(isOpen){
+      (m.prods||[]).forEach(function(p,pi){
+        h+=`<tr class='prod'><td class='nm' title='${p.p}'>${p.p}</td>`+cells(p.v||[],ci,pi,0)+totCell(p.tot)+`</tr>`;
+      });
+    }
+  });
+  bd.innerHTML=h||`<tr><td class='nm'>No results</td></tr>`;
+  ft.innerHTML=`<tr><td class='nm'>Total</td>`+cells(colTot,-1,-1,2)+totCell(grand)+`</tr>`;
+}
+bd.addEventListener('click',function(e){
+  var tr=e.target&&e.target.closest?e.target.closest('tr.cat'):null;
+  if(!tr) return;
+  var c=cats[parseInt(tr.getAttribute('data-c'),10)]; if(!c) return;
+  open[c.c]=!open[c.c]; renderBody();
+});
+document.getElementById('toggleAll').addEventListener('click',function(){
+  allOpen=!allOpen;
+  cats.forEach(function(c){open[c.c]=allOpen;});
+  this.textContent=allOpen?'Collapse':'Expand';
+  renderBody();
+});
+document.getElementById('q').addEventListener('input',function(e){term=e.target.value||'';renderBody();});
+document.getElementById('met').addEventListener('change',function(e){metric=e.target.value||'r';renderBody();});
+
+bd.addEventListener('mouseover',function(e){
+  var cell=e.target&&e.target.closest?e.target.closest('.cell'):null;
+  if(!cell||cell.classList.contains('emp')){tip.style.opacity='0';return;}
+  var ci=parseInt(cell.getAttribute('data-c'),10),pi=parseInt(cell.getAttribute('data-p'),10),i=parseInt(cell.getAttribute('data-i'),10);
+  var c=cats[ci]; if(!c||!months[i]) return;
+  tp1.textContent=(pi>=0&&c.prods&&c.prods[pi])?c.prods[pi].p:c.c;
+  tp2.innerHTML=c.c+' &middot; '+months[i].m+'/'+months[i].y+' &middot; '+META[metric].lbl;
+  tp3.textContent=cell.textContent;
+  tip.style.opacity='1';
+});
+bd.addEventListener('mousemove',function(e){
+  if(tip.style.opacity!=='1') return;
+  var x=e.clientX+14,y=e.clientY+16,w=tip.offsetWidth,h=tip.offsetHeight;
+  if(x+w>window.innerWidth-8) x=e.clientX-w-14;
+  if(y+h>window.innerHeight-8) y=e.clientY-h-16;
+  tip.style.left=x+'px';tip.style.top=y+'px';
+});
+bd.addEventListener('mouseout',function(e){
+  var cell=e.target&&e.target.closest?e.target.closest('.cell'):null;
+  if(cell) tip.style.opacity='0';
+});
+
+renderHead();renderBody();
+}catch(e){document.getElementById('bd').innerHTML=`<tr><td style='padding:20px;color:#E5484D'>`+e.message+`</td></tr>`;}
+})();
+</script>
+</body>
+</html>"

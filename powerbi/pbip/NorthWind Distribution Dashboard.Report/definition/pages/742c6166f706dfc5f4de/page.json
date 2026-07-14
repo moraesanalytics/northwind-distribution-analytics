@@ -1,0 +1,41 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/item/report/definition/page/2.1.0/schema.json",
+  "name": "742c6166f706dfc5f4de",
+  "displayName": "Executive Overview (Native)",
+  "displayOption": "ActualSize",
+  "height": 2500,
+  "width": 1600,
+  "objects": {
+    "background": [
+      {
+        "properties": {
+          "color": {
+            "solid": {
+              "color": {
+                "expr": {
+                  "Literal": {
+                    "Value": "'#F5F7FA'"
+                  }
+                }
+              }
+            }
+          },
+          "transparency": {
+            "expr": {
+              "Literal": {
+                "Value": "0D"
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "visualInteractions": [
+    {
+      "source": "324f4a15c7669ed9a23a",
+      "target": "832a4b61d8c7a19134e7",
+      "type": "DataFilter"
+    }
+  ]
+}

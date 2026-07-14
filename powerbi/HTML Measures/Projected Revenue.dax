@@ -1,0 +1,34 @@
+Projected Revenue =
+-- Último dia com venda na BASE INTEIRA (ignora todos os filtros).
+-- É a referência de "até onde a base foi carregada".
+VAR GlobalMax = CALCULATE ( MAX ( SalesHeader[Date] ), REMOVEFILTERS () )
+
+-- Último dia com venda no contexto atual (mês selecionado, categoria, etc.)
+VAR MaxDate  = MAX ( SalesHeader[Date] )
+VAR RefYear  = YEAR ( MaxDate )
+VAR RefMonth = MONTH ( MaxDate )
+
+VAR DaysInMonth   = DAY ( EOMONTH ( MaxDate, 0 ) )
+VAR DaysElapsed   = DAY ( GlobalMax )
+VAR DaysRemaining = DaysInMonth - DaysElapsed
+
+-- O mês só está EM ABERTO se for o último mês com dados da base
+-- E a base ainda não cobrir o mês inteiro. Mês passado = sempre fechado.
+VAR IsLastDataMonth = RefYear = YEAR ( GlobalMax ) && RefMonth = MONTH ( GlobalMax )
+VAR IsOpen = IsLastDataMonth && DaysRemaining > 0
+
+VAR MonthStart = DATE ( RefYear, RefMonth, 1 )
+VAR OpenMonthMTD =
+    CALCULATE (
+        [Total Sales],
+        FILTER (
+            ALL ( Calendar ),
+            Calendar[Date] >= MonthStart && Calendar[Date] <= GlobalMax
+        )
+    )
+
+VAR RemainingProjection =
+    IF ( IsOpen, DIVIDE ( OpenMonthMTD, DaysElapsed ) * DaysRemaining, 0 )
+
+RETURN
+    [Total Sales] + RemainingProjection

@@ -1,0 +1,66 @@
+table Warehouses
+	lineageTag: caea63b0-a1a7-4e46-9a08-de12c92ab435
+
+	column WarehouseID
+		dataType: int64
+		formatString: 0
+		lineageTag: d6e1c7e5-b3f1-4ae9-8274-a85b224691b9
+		summarizeBy: none
+		sourceColumn: WarehouseID
+
+		annotation SummarizationSetBy = Automatic
+
+	column WarehouseSKU
+		dataType: string
+		lineageTag: 83c9044c-fe5d-46ea-94cd-f113dfbc80ae
+		summarizeBy: none
+		sourceColumn: WarehouseSKU
+
+		annotation SummarizationSetBy = Automatic
+
+	column WarehouseName
+		dataType: string
+		lineageTag: 5157f75c-baa9-48ea-a20a-9e1b1b2487b6
+		summarizeBy: none
+		sourceColumn: WarehouseName
+
+		annotation SummarizationSetBy = Automatic
+
+	column Country
+		dataType: string
+		lineageTag: 1f7d9030-65e8-4a4d-a0cd-362504c335f6
+		summarizeBy: none
+		sourceColumn: Country
+
+		annotation SummarizationSetBy = Automatic
+
+	column City
+		dataType: string
+		lineageTag: d98549cb-96fb-4e1c-a4bd-b034408f858a
+		summarizeBy: none
+		sourceColumn: City
+
+		annotation SummarizationSetBy = Automatic
+
+	column Capacity
+		dataType: int64
+		formatString: 0
+		lineageTag: 559c66e0-6bf9-4e74-b723-b8e6e00f4c6e
+		summarizeBy: none
+		sourceColumn: Capacity
+
+		annotation SummarizationSetBy = Automatic
+
+	partition Warehouses = m
+		mode: import
+		source =
+				let
+				    Source = Excel.Workbook(File.Contents("C:\NDA\northwind-distribution-analytics-main\data\NorthWind_DataBase.xlsx"), null, true),
+				    Warehouses_Sheet = Source{[Item="Warehouses",Kind="Sheet"]}[Data],
+				    #"Promoted Headers" = Table.PromoteHeaders(Warehouses_Sheet, [PromoteAllScalars=true]),
+				    #"Changed Type" = Table.TransformColumnTypes(#"Promoted Headers",{{"WarehouseID", Int64.Type}, {"WarehouseSKU", type text}, {"WarehouseName", type text}, {"Country", type text}, {"City", type text}, {"Capacity", Int64.Type}})
+				in
+				    #"Changed Type"
+
+	annotation PBI_ResultType = Table
+

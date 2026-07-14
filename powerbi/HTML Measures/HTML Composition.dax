@@ -1,0 +1,132 @@
+HTML Composition =
+VAR q = UNICHAR ( 34 )
+VAR total = [Total Sales]
+
+VAR setCat = TOPN ( 12, VALUES ( Products[Category] ), [Total Sales], DESC )
+VAR jCat =
+    CONCATENATEX ( setCat,
+        "{" & q & "n" & q & ":" & q & SUBSTITUTE ( Products[Category], q, "'" ) & q & "," &
+              q & "v" & q & ":" & FORMAT ( [Total Sales] + 0, "0" ) & "," &
+              q & "p" & q & ":" & FORMAT ( DIVIDE ( [Total Sales], total ) * 100 + 0, "0.0", "en-US" ) & "}",
+        ",", [Total Sales], DESC )
+
+VAR setCh = TOPN ( 12, VALUES ( SalesHeader[SalesChannel] ), [Total Sales], DESC )
+VAR jCh =
+    CONCATENATEX ( setCh,
+        "{" & q & "n" & q & ":" & q & SUBSTITUTE ( SalesHeader[SalesChannel], q, "'" ) & q & "," &
+              q & "v" & q & ":" & FORMAT ( [Total Sales] + 0, "0" ) & "," &
+              q & "p" & q & ":" & FORMAT ( DIVIDE ( [Total Sales], total ) * 100 + 0, "0.0", "en-US" ) & "}",
+        ",", [Total Sales], DESC )
+
+VAR setBr = TOPN ( 12, VALUES ( Products[Brand] ), [Total Sales], DESC )
+VAR jBr =
+    CONCATENATEX ( setBr,
+        "{" & q & "n" & q & ":" & q & SUBSTITUTE ( Products[Brand], q, "'" ) & q & "," &
+              q & "v" & q & ":" & FORMAT ( [Total Sales] + 0, "0" ) & "," &
+              q & "p" & q & ":" & FORMAT ( DIVIDE ( [Total Sales], total ) * 100 + 0, "0.0", "en-US" ) & "}",
+        ",", [Total Sales], DESC )
+
+VAR setEm = TOPN ( 12, VALUES ( SalesRep[SalesRepName] ), [Total Sales], DESC )
+VAR jEm =
+    CONCATENATEX ( setEm,
+        "{" & q & "n" & q & ":" & q & SUBSTITUTE ( SalesRep[SalesRepName], q, "'" ) & q & "," &
+              q & "v" & q & ":" & FORMAT ( [Total Sales] + 0, "0" ) & "," &
+              q & "p" & q & ":" & FORMAT ( DIVIDE ( [Total Sales], total ) * 100 + 0, "0.0", "en-US" ) & "}",
+        ",", [Total Sales], DESC )
+
+VAR json =
+    "[" &
+    "{" & q & "dim" & q & ":" & q & "Category" & q & "," & q & "rows" & q & ":[" & jCat & "]}," &
+    "{" & q & "dim" & q & ":" & q & "Channel"  & q & "," & q & "rows" & q & ":[" & jCh  & "]}," &
+    "{" & q & "dim" & q & ":" & q & "Brand"    & q & "," & q & "rows" & q & ":[" & jBr  & "]}," &
+    "{" & q & "dim" & q & ":" & q & "Employee" & q & "," & q & "rows" & q & ":[" & jEm  & "]}" &
+    "]"
+RETURN
+"<!DOCTYPE html>
+<html>
+<head>
+<meta charset='utf-8'>
+<meta name='viewport' content='width=device-width,initial-scale=1,maximum-scale=1'>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+html,body{width:100%;height:100vh;background:transparent;overflow:hidden}
+.cp-root{width:100%;height:100vh;display:flex;flex-direction:column}
+.cp-bar-top{display:flex;justify-content:space-between;align-items:center;flex-shrink:0;margin-bottom:8px;padding:0 2px}
+.cp-title{font-size:16px;font-weight:600;color:#0F172A;letter-spacing:-.01em}
+.cp-nav{display:flex;align-items:center;gap:6px}
+.cp-nav button{cursor:pointer;border:1px solid #E9EDF3;background:#fff;color:#334155;border-radius:8px;width:26px;height:24px;font-size:14px;line-height:1;display:inline-flex;align-items:center;justify-content:center;padding:0;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.cp-nav button:hover{background:#F8FAFC;border-color:#C7D2FE}
+.cp-grid{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.cp-card{background:#fff;border:1px solid #E9EDF3;border-radius:16px;padding:14px 16px;box-shadow:0 2px 8px rgba(15,23,42,.05);display:flex;flex-direction:column;min-height:0;min-width:0}
+.cp-t{font-size:12.5px;font-weight:600;color:#0F172A;margin-bottom:12px;flex-shrink:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-bars{flex:1;min-height:0;display:flex;flex-direction:column}
+.cp-bars.fill{justify-content:space-evenly}
+.cp-bars.scroll{overflow-y:auto;gap:10px;padding-right:6px}
+.cp-bars.scroll::-webkit-scrollbar{width:6px}
+.cp-bars.scroll::-webkit-scrollbar-thumb{background:#C7D2FE;border-radius:99px}
+.cp-bars.scroll::-webkit-scrollbar-track{background:transparent}
+.cp-row{display:grid;grid-template-columns:66px 1fr 54px;align-items:center;gap:8px;flex:none}
+.cp-name{font-size:11px;color:#334155;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cp-track{background:#F1F5F9;border-radius:6px;height:17px;overflow:hidden}
+.cp-fill{height:100%;background:linear-gradient(90deg,#4F46E5,#6366F1);border-radius:6px;display:flex;align-items:center;justify-content:flex-end;padding-right:6px;min-width:38px}
+.cp-in{font-size:9.5px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.32);white-space:nowrap}
+.cp-out{font-size:10.5px;font-weight:600;color:#334155;text-align:right;white-space:nowrap}
+</style>
+</head>
+<body>
+<div class='cp-root'>
+  <div class='cp-bar-top'>
+    <div class='cp-title'>Sales Composition</div>
+    <div class='cp-nav'><button id='prev'>&#8249;</button><button id='next'>&#8250;</button></div>
+  </div>
+  <div class='cp-grid' id='grid'></div>
+</div>
+<script id='d' type='application/json'>" & json & "</script>
+<script>
+(function(){
+'use strict';
+try{
+var comps=JSON.parse((document.getElementById('d').textContent||'').trim());
+var grid=document.getElementById('grid');
+var start=0;
+var N=comps.length;
+var SHOW=4, MAXBARS=4, GAP=10;
+
+function money(v){return '$'+Math.round(v/1000).toLocaleString('en-US')+'K';}
+
+function render(){
+  var html='';
+  for(var k=0;k<SHOW;k++){
+    var c=comps[(start+k)%N];
+    var rows=c.rows||[];
+    var mx=1;
+    rows.forEach(function(r){if(r.v>mx)mx=r.v;});
+    var cls=rows.length<=MAXBARS?'fill':'scroll';
+    html+=`<div class='cp-card'><div class='cp-t'>Sales Composition by ${c.dim}</div><div class='cp-bars ${cls}'>`;
+    rows.forEach(function(r){
+      var w=Math.max(r.v/mx*100,20);
+      html+=`<div class='cp-row'><div class='cp-name' title='${r.n}'>${r.n}</div>`+
+            `<div class='cp-track'><div class='cp-fill' style='width:${w.toFixed(0)}%'><span class='cp-in'>${r.p.toFixed(1)}%</span></div></div>`+
+            `<div class='cp-out'>${money(r.v)}</div></div>`;
+    });
+    html+=`</div></div>`;
+  }
+  grid.innerHTML=html;
+  // cap scrolling cards to exactly MAXBARS visible rows
+  var boxes=grid.querySelectorAll('.cp-bars.scroll');
+  for(var i=0;i<boxes.length;i++){
+    var h=boxes[i].clientHeight;
+    var rh=Math.max(22,(h-(MAXBARS-1)*GAP)/MAXBARS);
+    var rs=boxes[i].querySelectorAll('.cp-row');
+    for(var j=0;j<rs.length;j++){rs[j].style.height=rh+'px';}
+  }
+}
+document.getElementById('prev').addEventListener('click',function(){start=(start-1+N)%N;render();});
+document.getElementById('next').addEventListener('click',function(){start=(start+1)%N;render();});
+render();
+window.addEventListener('resize',render);
+}catch(e){document.getElementById('grid').textContent=e.message;}
+})();
+</script>
+</body>
+</html>"
